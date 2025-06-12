@@ -179,8 +179,6 @@ bool parse_add_expr(double* result, struct token* token, struct lexer* lexer, st
 }
 
 bool calc(double* result, const char* line, struct history* history) {
-    *result = NAN;
-
     struct lexer lexer = make_lexer(line);
     struct token token;
 
