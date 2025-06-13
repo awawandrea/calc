@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdbool.h>
@@ -13,14 +14,7 @@
 
 #include "da.h"
 #include "lexer.h"
-#include "syntax.h"
 #include "identifiers.h"
-
-void report_error(size_t position, const char* msg) {
-    for (size_t i = 0; i < position + 2; i++) putchar(' ');
-    printf("^\n");
-    puts(msg);
-}
 
 struct history {
     double* items;
@@ -28,87 +22,111 @@ struct history {
     size_t cap;
 };
 
-bool prepare_token(struct token* token, struct lexer* lexer, struct history* history) {
-    if (!next_token(token, lexer)) {
-        report_error(lexer->pos, "could not parse token");
+struct calc_state {
+    struct token token;
+    struct lexer lexer;
+    struct history* history;
+    bool interactive;
+};
+
+void report_error(struct calc_state* st, size_t position, const char* msg) {
+    if (!st->interactive) {
+        fprintf(stderr, "error on line %zu: ", st->history->len + 1);
+        fputs(msg, stderr);
+        fputc('\n', stderr);
+        exit(EXIT_FAILURE);
+    }
+    for (size_t i = 0; i < position + 2; i++) fputc(' ', stdout);
+    fputs("^\n", stdout);
+    fputs(msg, stdout);
+    fputc('\n', stdout);
+}
+
+bool prepare_token(struct calc_state* st) {
+    if (!next_token(&st->token, &st->lexer)) {
+        report_error(st, st->lexer.pos, "could not parse token");
         return false;
     }
-    if (token->kind == TOKEN_HISTORY) {
-        if (token->index >= history->len) {
-            report_error(token->start_pos, "history index out of range");
+    if (st->token.kind == TOKEN_HISTORY) {
+        if (st->token.index >= st->history->len) {
+            report_error(st, st->token.start_pos, "history index out of range");
             return false;
         }
-        double x = history->items[token->index];
-        token->kind = TOKEN_NUMBER;
-        token->value = x;
+        double x = st->history->items[st->token.index];
+        st->token.kind = TOKEN_NUMBER;
+        st->token.value = x;
     }
     return true;
 }
 
-bool parse_add_expr(double* result, struct token* token, struct lexer* lexer, struct history* history);
+enum add_op { ADD_OP_PLUS, ADD_OP_MINUS };
+enum sign { SIGN_MINUS, SIGN_NONE };
+enum mult_op { MULT_OP_MULT, MULT_OP_DIV };
 
-bool parse_num_expr(double* result, struct token* token, struct lexer* lexer, struct history* history) {
-    if (token->kind == TOKEN_NUMBER) {
-        *result = token->value;
-        if (!prepare_token(token, lexer, history)) return false;
-    } else if (token->kind == TOKEN_OPEN_PAREN) {
-        if (!prepare_token(token, lexer, history)) return false;
-        if (!parse_add_expr(result, token, lexer, history)) {
+bool parse_add_expr(double* result, struct calc_state* st);
+
+bool parse_num_expr(double* result, struct calc_state* st) {
+    if (st->token.kind == TOKEN_NUMBER) {
+        *result = st->token.value;
+        if (!prepare_token(st)) return false;
+    } else if (st->token.kind == TOKEN_OPEN_PAREN) {
+        if (!prepare_token(st)) return false;
+        if (!parse_add_expr(result, st)) {
             return false;
         }
-        if (token->kind != TOKEN_CLOSE_PAREN) {
-            report_error(token->start_pos, "expected close parenthesis");
+        if (st->token.kind != TOKEN_CLOSE_PAREN) {
+            report_error(st, st->token.start_pos, "expected operator or close parenthesis");
             return false;
         }
-        if (!prepare_token(token, lexer, history)) return false;
-    } else if (token->kind == TOKEN_FUNCTION) {
-        fn_ptr fn = token->fn;
-        if (!prepare_token(token, lexer, history)) return false;
-        if (token->kind != TOKEN_OPEN_PAREN) {
-            report_error(token->start_pos, "expected open parenthesis");
+        if (!prepare_token(st)) return false;
+    } else if (st->token.kind == TOKEN_FUNCTION) {
+        fn_ptr fn = st->token.fn;
+        if (!prepare_token(st)) return false;
+        if (st->token.kind != TOKEN_OPEN_PAREN) {
+            report_error(st, st->token.start_pos, "expected open parenthesis");
             return false;
         }
-        if (!prepare_token(token, lexer, history)) return false;
+        if (!prepare_token(st)) return false;
         double x;
-        if (!parse_add_expr(&x, token, lexer, history)) {
+        if (!parse_add_expr(&x, st)) {
             return false;
         }
-        if (token->kind != TOKEN_CLOSE_PAREN) {
-            report_error(token->start_pos, "expected close parenthesis");
+        if (st->token.kind != TOKEN_CLOSE_PAREN) {
+            report_error(st, st->token.start_pos, "expected operator or close parenthesis");
             return false;
         }
-        if (!prepare_token(token, lexer, history)) return false;
+        if (!prepare_token(st)) return false;
         *result = fn(x);
     } else {
-        report_error(token->start_pos, "expected number, open parenthesis or function");
+        report_error(st, st->token.start_pos, "expected number, open parenthesis or function");
         return false;
     }
     return true;
 }
 
-bool parse_mult_op(enum multOp* multOp, struct token* token, struct lexer* lexer, struct history* history) {
-    if (token->kind == TOKEN_MULT) {
-        *multOp = multOp_MULT;
-    } else if (token->kind == TOKEN_DIV) {
-        *multOp = multOp_DIV;
+bool parse_mult_op(enum mult_op* mult_op, struct calc_state* st) {
+    if (st->token.kind == TOKEN_MULT) {
+        *mult_op = MULT_OP_MULT;
+    } else if (st->token.kind == TOKEN_DIV) {
+        *mult_op = MULT_OP_DIV;
     } else {
         return false;
     }
-    if (!prepare_token(token, lexer, history)) return false;
+    if (!prepare_token(st)) return false;
     return true;
 }
 
-bool parse_exp_expr(double* result, struct token* token, struct lexer* lexer, struct history* history) {
+bool parse_exp_expr(double* result, struct calc_state* st) {
     double x;
-    if (!parse_num_expr(&x, token, lexer, history)) {
+    if (!parse_num_expr(&x, st)) {
         return false;
     }
 
-    if (token->kind == TOKEN_EXP) {
-        if (!prepare_token(token, lexer, history)) return false;
+    if (st->token.kind == TOKEN_EXP) {
+        if (!prepare_token(st)) return false;
 
         double y;
-        if (!parse_exp_expr(&y, token, lexer, history)) {
+        if (!parse_exp_expr(&y, st)) {
             return false;
         }
         x = pow(x, y);
@@ -119,77 +137,80 @@ bool parse_exp_expr(double* result, struct token* token, struct lexer* lexer, st
     return true;
 }
 
-bool parse_mult_expr(double* result, struct token* token, struct lexer* lexer, struct history* history) {
+bool parse_mult_expr(double* result, struct calc_state* st) {
     double x;
-    if (!parse_exp_expr(&x, token, lexer, history)) {
+    if (!parse_exp_expr(&x, st)) {
         return false;
     }
 
-    enum multOp multOp;
-    while (parse_mult_op(&multOp, token, lexer, history)) {
+    enum mult_op mult_op;
+    while (parse_mult_op(&mult_op, st)) {
         double y;
-        if (!parse_exp_expr(&y, token, lexer, history)) {
+        if (!parse_exp_expr(&y, st)) {
             return false;
         }
-        x = (multOp == multOp_MULT) ? x * y : x / y;
+        x = (mult_op == MULT_OP_MULT) ? x * y : x / y;
     }
     *result = x;
     return true;
 }
 
-bool parse_add_op(enum addOp* addOp, struct token* token, struct lexer* lexer, struct history* history) {
-    if (token->kind == TOKEN_PLUS) {
-        *addOp = addOp_PLUS;
-    } else if (token->kind == TOKEN_MINUS) {
-        *addOp = addOp_MINUS;
+bool parse_add_op(enum add_op* addOp, struct calc_state* st) {
+    if (st->token.kind == TOKEN_PLUS) {
+        *addOp = ADD_OP_PLUS;
+    } else if (st->token.kind == TOKEN_MINUS) {
+        *addOp = ADD_OP_MINUS;
     } else {
         return false;
     }
 
-    if (!prepare_token(token, lexer, history)) return false;
+    if (!prepare_token(st)) return false;
 
     return true;
 }
 
-bool parse_sign(enum sign* sign, struct token* token, struct lexer* lexer, struct history* history) {
-    if (token->kind == TOKEN_MINUS) {
-        if (!prepare_token(token, lexer, history)) return false;
-        *sign = sign_MINUS;
+bool parse_sign(enum sign* sign, struct calc_state* st) {
+    if (st->token.kind == TOKEN_MINUS) {
+        if (!prepare_token(st)) return false;
+        *sign = SIGN_MINUS;
     } else {
-        *sign = sign_NONE;
+        *sign = SIGN_NONE;
     }
     return true;
 }
 
-bool parse_add_expr(double* result, struct token* token, struct lexer* lexer, struct history* history) {
+bool parse_add_expr(double* result, struct calc_state* st) {
     enum sign sign;
-    if (!parse_sign(&sign, token, lexer, history)) {
+    if (!parse_sign(&sign, st)) {
         return false;
     }
 
-    double x; if (!parse_mult_expr(&x, token, lexer, history)) return false;
-    if (sign == sign_MINUS) x = -x;
-    enum addOp addOp;
-    while (parse_add_op(&addOp, token, lexer, history)) {
-        double y; if (!parse_mult_expr(&y, token, lexer, history)) return false;
-        x = (addOp == addOp_PLUS) ? x + y : x - y;
+    double x; if (!parse_mult_expr(&x, st)) return false;
+    if (sign == SIGN_MINUS) x = -x;
+    enum add_op add_op;
+    while (parse_add_op(&add_op, st)) {
+        double y; if (!parse_mult_expr(&y, st)) return false;
+        x = (add_op == ADD_OP_PLUS) ? x + y : x - y;
     }
     *result = x;
     return true;
 }
 
-bool calc(double* result, const char* line, struct history* history) {
-    struct lexer lexer = make_lexer(line);
-    struct token token;
+bool calc(double* result, const char* line, struct history* history, bool interactive) {
+    struct calc_state st = {
+        .lexer = make_lexer(line),
+        .history = history,
+        .interactive = interactive,
+    };
 
-    if (!prepare_token(&token, &lexer, history)) return false;
+    if (!prepare_token(&st)) return false;
     
-    if (!parse_add_expr(result, &token, &lexer, history)) {
+    if (!parse_add_expr(result, &st)) {
         return false;
     }
     
-    if (token.kind != TOKEN_END) {
-        report_error(token.start_pos, "expected end");
+    if (st.token.kind != TOKEN_END) {
+        report_error(&st, st.token.start_pos, "expected operator or end of input");
         return false;
     }
 
@@ -269,7 +290,7 @@ int main(int argc, char* argv[]) {
     for (char* line; line = my_readline("> ", interactive), line != NULL;) {
         if (line[0] != '\0') {
             double result;
-            if (calc(&result, line, &history)) {
+            if (calc(&result, line, &history, interactive)) {
                 if (interactive) {
                     printf("$%zu = %.15g\n", history.len, result);
                 } else {
