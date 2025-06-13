@@ -48,11 +48,15 @@ bool prepare_token(struct calc_state* st) {
         return false;
     }
     if (st->token.kind == TOKEN_HISTORY) {
-        if (st->token.index >= st->history->len) {
+        size_t index = st->token.index;
+        if (index == SIZE_MAX) {
+            index = st->history->len - 1;
+        }
+        if (index >= st->history->len) {
             report_error(st, st->token.start_pos, "history index out of range");
             return false;
         }
-        double x = st->history->items[st->token.index];
+        double x = st->history->items[index];
         st->token.kind = TOKEN_NUMBER;
         st->token.value = x;
     }
