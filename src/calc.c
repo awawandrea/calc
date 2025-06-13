@@ -1,9 +1,9 @@
 #include <assert.h>
-#include <stdlib.h>
+#include <math.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdbool.h>
-#include <math.h>
+#include <stdlib.h>
 
 #include <unistd.h>
 
@@ -221,6 +221,13 @@ bool calc(double* result, const char* line, struct history* history, bool intera
     return true;
 }
 
+char* my_strdup(char* str) {
+    size_t len = strlen(str);
+    char* result = malloc((len + 1) * sizeof(char));
+    memcpy(result, str, (len+1)*sizeof(char));
+    return result;
+}
+
 char* my_readline(const char* prompt, bool interactive) {
     if (interactive) {
         return readline(prompt);
@@ -246,12 +253,15 @@ char* my_readline(const char* prompt, bool interactive) {
 void print_usage(FILE* out, const char* exec_name) {
     fprintf(out, "Usage: %s [OPTION]...\n", exec_name);
     fprintf(out, "Options:\n");
-    fprintf(out, "  -h, --help          show usage\n");
-    fprintf(out, "  -i, --interactive   run in interactive mode\n");
-    fprintf(out, "  -s, --script        run in script mode\n");
+    fprintf(out, "  -h, --help           show usage\n");
+    fprintf(out, "  -i, --interactive    run in interactive mode\n");
+    fprintf(out, "  -s, --script         run in script mode\n");
+    fprintf(out, "  -p, --prompt PROMPT  set a custom prompt for interactive mode\n");
 }
 
 int main(int argc, char* argv[]) {
+    int status = EXIT_SUCCESS;
+
     const char* exec_name = argv[0];
 
     int interactive = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
@@ -260,13 +270,15 @@ int main(int argc, char* argv[]) {
         {.name = "help", .has_arg = no_argument, .flag = NULL, .val = 'h'},
         {.name = "interactive", .has_arg = no_argument, .flag = NULL, .val = 'i'},
         {.name = "script", .has_arg = no_argument, .flag = NULL, .val = 's'},
+        {.name = "prompt", .has_arg = required_argument, .flag = NULL, .val = 'p'},
     };
 
-    for (int o; o = getopt_long(argc, argv, "his", long_options, NULL), o != -1;) {
+    char* prompt = my_strdup("> ");
+    for (int o; o = getopt_long(argc, argv, "hisp:", long_options, NULL), o != -1;) {
         switch (o) {
             case 'h': {
                 print_usage(stdout, exec_name);
-                return 0;
+                goto cleanup;
             } break;
             case 'i': {
                 interactive = true;
@@ -274,9 +286,14 @@ int main(int argc, char* argv[]) {
             case 's': {
                 interactive = false;
             } break;
+            case 'p': {
+                free(prompt);
+                prompt = my_strdup(optarg);
+            } break;
             case '?': {
                 print_usage(stderr, exec_name);
-                return 1;
+                status = EXIT_FAILURE;
+                goto cleanup;
             } break;
             default: {
                 assert(!"unreachable"); abort();
@@ -287,11 +304,12 @@ int main(int argc, char* argv[]) {
     if (optind != argc) {
         fprintf(stderr, "%s: unexpected positional arguments\n", exec_name);
         print_usage(stderr, exec_name);
-        return 1;
+        status = EXIT_FAILURE;
+        goto cleanup;
     }
 
     struct history history = {0};
-    for (char* line; line = my_readline("> ", interactive), line != NULL;) {
+    for (char* line; line = my_readline(prompt, interactive), line != NULL;) {
         if (line[0] != '\0') {
             double result;
             if (calc(&result, line, &history, interactive)) {
@@ -307,4 +325,9 @@ int main(int argc, char* argv[]) {
         free(line);
     }
     da_free(&history);
+
+    cleanup:
+    free(prompt);
+
+    return status;
 }
