@@ -7,13 +7,6 @@
 
 #include "identifiers.h"
 
-struct lexer {
-    const char* line;
-    size_t pos;
-};
-
-struct lexer make_lexer(const char* line);
-
 enum token_kind {
     TOKEN_NUMBER,
     TOKEN_FUNCTION,
@@ -26,6 +19,7 @@ enum token_kind {
     TOKEN_CLOSE_PAREN,
     TOKEN_HISTORY,
     TOKEN_END,
+    TOKEN_ERROR,
 };
 
 struct token {
@@ -38,10 +32,14 @@ struct token {
     };
 };
 
-bool next_token(struct token* result, struct lexer* lexer);
+struct lexer {
+    const char* line;
+    size_t pos;
+    struct token token;
+};
 
-void print_token(struct token* token, FILE* out);
+struct lexer make_lexer(const char* line);
 
-const char* token_to_string(enum token_kind kind); 
+void lexer_next(struct lexer* lexer);
 
 #endif // #ifndef LEXER_H
