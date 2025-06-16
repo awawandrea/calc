@@ -118,29 +118,29 @@ int main(int argc, char* argv[]) {
 
     size_t prompt_len = strlen(prompt);
 
-    struct calc_state st = {0};
     size_t line_number = 0;
+    struct calc_history history = {0};
     for (char* line; line = my_readline(prompt, interactive), line != NULL; line_number++) {
         if (line[0] != '\0') {
-            struct calc_result result = calc(&st, line);
-            if (result.kind == CALC_ERROR) {
+            struct calc_number result = calc(line, &history);
+            if (!result.ok) {
                 report_error(
-                    line_number + 1, result.error_pos + 1, result.error_msg,
+                    line_number + 1, result.error.pos + 1, result.error.msg,
                     prompt_len, interactive
                 );
             } else {
                 if (interactive) {
-                    printf("$%zu = %.15g\n", st.history.len, result.value);
+                    printf("$%zu = %.15g\n", history.len, result.value);
                 } else {
                     printf("%.15g\n", result.value);
                 }
-                da_append(&st.history, result.value);
+                da_append(&history, result.value);
             }
             add_history(line);
         }
         free(line);
     }
-    da_free(&st.history);
+    da_free(&history);
 
     cleanup:
     free(prompt);

@@ -5,38 +5,25 @@
 
 #include "lexer.h"
 
-struct history {
+struct calc_history {
     double* items;
     size_t len;
     size_t cap;
 };
 
-struct calc_state {
-    struct lexer lexer;
-    struct history history;
+struct calc_error {
+    size_t pos;
+    const char* msg;
 };
 
-enum add_op { ADD_OP_NONE, ADD_OP_PLUS, ADD_OP_MINUS };
-enum sign { SIGN_NONE, SIGN_MINUS };
-enum mult_op { MULT_OP_NONE, MULT_OP_MULT, MULT_OP_DIV };
-
-struct calc_result {
-    enum {
-        CALC_OK,
-        CALC_ERROR,
-    } kind;
+struct calc_number {
+    bool ok;
     union {
         double value;
-        enum mult_op mult_op;
-        enum add_op add_op;
-        enum sign sign;
-        struct {
-            size_t error_pos;
-            const char* error_msg;
-        };
+        struct calc_error error;
     };
 };
 
-struct calc_result calc(struct calc_state* st, const char* line);
+struct calc_number calc(const char* line, struct calc_history* history);
 
 #endif // #ifndef CALC_H
