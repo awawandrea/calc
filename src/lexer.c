@@ -60,7 +60,7 @@ void lexer_next(struct lexer* lexer) {
         }
         case '_': {
             lexer->token.kind = TOKEN_HISTORY;
-            lexer->token.index = SIZE_MAX;
+            lexer->token.index = -1;
             lexer->pos++;
             return;
         }
@@ -68,14 +68,14 @@ void lexer_next(struct lexer* lexer) {
             size_t n;
             double d;
             struct identifier identifier;
-            size_t index;
+            int index;
             const char* s = &lexer->line[lexer->pos];
             if (sscanf(s, "%lf%zn", &d, &n) == 1) {
                 lexer->token.kind = TOKEN_NUMBER;
                 lexer->token.value = d;
                 lexer->pos += n;
                 return;
-            } else if (sscanf(s, "$%zu%zn", &index, &n) == 1) {
+            } else if (sscanf(s, "$%d%zn", &index, &n) == 1) {
                 lexer->token.kind = TOKEN_HISTORY;
                 lexer->token.index = index;
                 lexer->pos += n;

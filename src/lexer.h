@@ -28,7 +28,7 @@ struct token {
     union {
         double value;
         fn_ptr fn;
-        size_t index;
+        int index;
     };
 };
 

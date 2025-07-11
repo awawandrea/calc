@@ -42,11 +42,11 @@ struct calc_patch {
 
 static struct calc_patch patch_lexer_token(struct lexer* lexer, struct calc_history* history) {
     if (lexer->token.kind == TOKEN_HISTORY) {
-        size_t idx = lexer->token.index;
-        if (idx == SIZE_MAX) {
-            idx = history->len - 1;
+        int idx = lexer->token.index;
+        if (idx < 0) {
+            idx = (int) history->len + idx;
         }
-        if (idx >= history->len) {
+        if (idx < 0 || idx >= (int) history->len) {
             return (struct calc_patch) {
                 .ok = false,
                 .error = {
