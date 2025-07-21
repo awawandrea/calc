@@ -4,11 +4,17 @@
 #include <stddef.h>
 
 #include "lexer.h"
+#include "defs.h"
 
 struct calc_history {
     double* items;
     size_t len;
     size_t cap;
+};
+
+struct calc_state {
+    struct calc_history history;
+    struct defs defs;
 };
 
 struct calc_error {
@@ -24,6 +30,6 @@ struct calc_number {
     };
 };
 
-struct calc_number calc(const char* line, struct calc_history* history);
+struct calc_number calc(struct calc_state* state, const char* line);
 
 #endif // #ifndef CALC_H

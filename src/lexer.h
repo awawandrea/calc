@@ -5,11 +5,9 @@
 #include <stdbool.h>
 #include <stdio.h>
 
-#include "identifiers.h"
-
 enum token_kind {
     TOKEN_NUMBER,
-    TOKEN_FUNCTION,
+    TOKEN_IDENT,
     TOKEN_PLUS,
     TOKEN_MINUS,
     TOKEN_MULT,
@@ -26,7 +24,7 @@ struct token {
     enum token_kind kind;
     union {
         double value;
-        fn_ptr fn;
+        struct { const char* str; size_t n; };
         int index;
     };
 };

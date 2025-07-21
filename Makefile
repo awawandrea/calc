@@ -14,10 +14,10 @@ all: calc
 	gcc -MT $(@:.d=.o) -MF $@ -MM $<
 
 src/%.o: src/%.c src/%.d
-	gcc -c -o $@ -Wall -Wextra $(CFLAGS) -std=c99 $<
+	gcc -c -o $@ -Wall -Wextra $(CFLAGS) $<
 
 calc: $(OBJS)
-	gcc -o $@ -Wall -Wextra $(CFLAGS) -std=c99 $^ -lm -lreadline
+	gcc -o $@ -Wall -Wextra $(CFLAGS) $^ -lm -lreadline
 
 .PHONY: clean
 clean:

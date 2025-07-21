@@ -1,9 +1,9 @@
 #include <assert.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdbool.h>
 #include <unistd.h>
 
 #include <readline/readline.h>
@@ -12,6 +12,7 @@
 
 #include "da.h"
 #include "calc.h"
+#include "defs.h"
 
 static void report_error(
     size_t line, size_t column, const char* msg,
@@ -27,13 +28,6 @@ static void report_error(
     fputs("^\n", stdout);
     fputs(msg, stdout);
     fputc('\n', stdout);
-}
-
-static char* my_strdup(char* str) {
-    size_t len = strlen(str);
-    char* result = malloc((len + 1) * sizeof(char));
-    memcpy(result, str, (len+1)*sizeof(char));
-    return result;
 }
 
 static char* my_readline(const char* prompt, bool interactive) {
@@ -81,7 +75,7 @@ int main(int argc, char* argv[]) {
         {.name = "prompt", .has_arg = required_argument, .flag = NULL, .val = 'p'},
     };
 
-    char* prompt = my_strdup("> ");
+    char* prompt = strdup("> ");
     for (int o; o = getopt_long(argc, argv, "hisp:", long_options, NULL), o != -1;) {
         switch (o) {
             case 'h': {
@@ -96,7 +90,7 @@ int main(int argc, char* argv[]) {
             } break;
             case 'p': {
                 free(prompt);
-                prompt = my_strdup(optarg);
+                prompt = strdup(optarg);
             } break;
             case '?': {
                 print_usage(stderr, exec_name);
@@ -119,10 +113,11 @@ int main(int argc, char* argv[]) {
     size_t prompt_len = strlen(prompt);
 
     size_t line_number = 0;
-    struct calc_history history = {0};
+    struct calc_state state = {0};
+    defs_add_defaults(&state.defs);
     for (char* line; line = my_readline(prompt, interactive), line != NULL; line_number++) {
         if (line[0] != '\0') {
-            struct calc_number result = calc(line, &history);
+            struct calc_number result = calc(&state, line);
             if (!result.ok) {
                 report_error(
                     line_number + 1, result.error.pos + 1, result.error.msg,
@@ -130,17 +125,18 @@ int main(int argc, char* argv[]) {
                 );
             } else {
                 if (interactive) {
-                    printf("$%zu = %.15g\n", history.len, result.value);
+                    printf("$%zu = %.15g\n", state.history.len, result.value);
                 } else {
                     printf("%.15g\n", result.value);
                 }
-                da_append(&history, result.value);
+                da_append(&state.history, result.value);
             }
             add_history(line);
         }
         free(line);
     }
-    da_free(&history);
+    defs_free(&state.defs);
+    da_free(&state.history);
 
     cleanup:
     free(prompt);

@@ -5,8 +5,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "identifiers.h"
-
 bool make_lexer(struct lexer* lexer, const char* line) {
     *lexer = (struct lexer) { .line = line, .pos = 0 };
     return lexer_next(lexer);
@@ -57,16 +55,9 @@ bool lexer_next(struct lexer* lexer) {
             lexer->pos++;
             return true;
         }
-        case '_': {
-            lexer->token.kind = TOKEN_HISTORY;
-            lexer->token.index = -1;
-            lexer->pos++;
-            return true;
-        }
         default: {
             size_t n;
             double d;
-            struct identifier identifier;
             int index;
             const char* s = &lexer->line[lexer->pos];
             if (sscanf(s, "%lf%zn", &d, &n) == 1) {
@@ -79,18 +70,21 @@ bool lexer_next(struct lexer* lexer) {
                 lexer->token.index = index;
                 lexer->pos += n;
                 return true;
-            } else if (parse_identifier(&identifier, &n, s)) {
-                if (identifier.kind == IDENT_FUNCTION) {
-                    lexer->token.kind = TOKEN_FUNCTION;
-                    lexer->token.fn = identifier.fn;
-                    lexer->pos += n;
-                    return true;
-                } else if (identifier.kind == IDENT_CONSTANT) {
-                    lexer->token.kind = TOKEN_NUMBER;
-                    lexer->token.value = identifier.value;
-                    lexer->pos += n;
-                    return true;
+            } else if (isalpha(lexer->line[lexer->pos]) || lexer->line[lexer->pos] == '_') {
+                size_t i = 1;
+                while (isalnum(lexer->line[lexer->pos + i]) || lexer->line[lexer->pos + i] == '_') {
+                    i++;
                 }
+                if (i == 1 && lexer->line[lexer->pos] == '_') {
+                    lexer->token.kind = TOKEN_HISTORY;
+                    lexer->token.index = -1;
+                } else {
+                    lexer->token.kind = TOKEN_IDENT;
+                    lexer->token.str = &lexer->line[lexer->pos];
+                    lexer->token.n = i;
+                }
+                lexer->pos += i;
+                return true;
             }
         }
     }
