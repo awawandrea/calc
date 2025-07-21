@@ -5,6 +5,7 @@
 
 #include "defs.h"
 #include "lexer.h"
+#include "da.h"
 
 enum add_op { ADD_OP_NONE, ADD_OP_PLUS, ADD_OP_MINUS };
 enum sign { SIGN_NONE, SIGN_MINUS };
@@ -81,6 +82,16 @@ static inline struct calc_error lexer_error(size_t pos) {
     return (struct calc_error) {.pos = pos, .msg = "could not parse token"};
 }
 
+void calc_state_init(struct calc_state *state) {
+    *state = (struct calc_state) {0};
+    defs_add_defaults(&state->defs);
+}
+
+void calc_state_free(struct calc_state *state) {
+    defs_free(&state->defs);
+    da_free(&state->history);
+}
+
 static struct calc_number parse_add_expr(struct calc_state* state, struct lexer* lexer);
 
 static struct calc_number parse_num_expr(struct calc_state* state, struct lexer* lexer) {
@@ -92,7 +103,11 @@ static struct calc_number parse_num_expr(struct calc_state* state, struct lexer*
         if (idx < 0 || idx >= (int) state->history.len) {
             return number_error(error(lexer->token.start_pos, "history index out of range"));
         }
-        return number_ok(state->history.items[idx]);
+        double result = state->history.items[idx];
+
+        if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+
+        return number_ok(result);
     } else if (lexer->token.kind == TOKEN_NUMBER) {
         double x = lexer->token.value;
 
@@ -290,6 +305,8 @@ struct calc_number calc(struct calc_state* state, const char* line) {
             "expected operator or end of input"
         ));
     }
+
+    da_append(&state->history, result.value);
 
     if (def) {
         struct def_value def_value = { .kind = DEF_NUM, .number = result.value };

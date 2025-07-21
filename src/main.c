@@ -12,7 +12,6 @@
 
 #include "da.h"
 #include "calc.h"
-#include "defs.h"
 
 static void report_error(
     size_t line, size_t column, const char* msg,
@@ -113,8 +112,8 @@ int main(int argc, char* argv[]) {
     size_t prompt_len = strlen(prompt);
 
     size_t line_number = 0;
-    struct calc_state state = {0};
-    defs_add_defaults(&state.defs);
+    struct calc_state state;
+    calc_state_init(&state);
     for (char* line; line = my_readline(prompt, interactive), line != NULL; line_number++) {
         if (line[0] != '\0') {
             struct calc_number result = calc(&state, line);
@@ -125,18 +124,16 @@ int main(int argc, char* argv[]) {
                 );
             } else {
                 if (interactive) {
-                    printf("$%zu = %.15g\n", state.history.len, result.value);
+                    printf("$%zu = %.15g\n", state.history.len - 1, result.value);
                 } else {
                     printf("%.15g\n", result.value);
                 }
-                da_append(&state.history, result.value);
             }
             add_history(line);
         }
         free(line);
     }
-    defs_free(&state.defs);
-    da_free(&state.history);
+    calc_state_free(&state);
 
     cleanup:
     free(prompt);

@@ -32,4 +32,8 @@ struct calc_number {
 
 struct calc_number calc(struct calc_state* state, const char* line);
 
+void calc_state_init(struct calc_state* state);
+
+void calc_state_free(struct calc_state* state);
+
 #endif // #ifndef CALC_H
