@@ -55,6 +55,11 @@ bool lexer_next(struct lexer* lexer) {
             lexer->pos++;
             return true;
         }
+        case '=': {
+            lexer->token.kind = TOKEN_EQUAL;
+            lexer->pos++;
+            return true;
+        }
         default: {
             size_t n;
             double d;
@@ -75,9 +80,11 @@ bool lexer_next(struct lexer* lexer) {
                 while (isalnum(lexer->line[lexer->pos + i]) || lexer->line[lexer->pos + i] == '_') {
                     i++;
                 }
-                if (i == 1 && lexer->line[lexer->pos] == '_') {
+                if (strncmp(&lexer->line[lexer->pos], "_", i) == 0) {
                     lexer->token.kind = TOKEN_HISTORY;
                     lexer->token.index = -1;
+                } else if (strncmp(&lexer->line[lexer->pos], "let", i) == 0) {
+                    lexer->token.kind = TOKEN_LET;
                 } else {
                     lexer->token.kind = TOKEN_IDENT;
                     lexer->token.str = &lexer->line[lexer->pos];
