@@ -7,7 +7,6 @@
 
 enum token_kind {
     TOKEN_NUMBER,
-    TOKEN_LET,
     TOKEN_EQUAL,
     TOKEN_IDENT,
     TOKEN_PLUS,

@@ -266,22 +266,19 @@ struct calc_number calc(struct calc_state* state, const char* line) {
     bool def = false;
     const char* str; size_t n;
 
-    if (lexer.token.kind == TOKEN_LET) {
-        if (!lexer_next(&lexer)) return number_error(lexer_error(lexer.pos));
-        if (lexer.token.kind != TOKEN_IDENT) {
-            return number_error(error(lexer.token.start_pos, "expected an idenfitier"));
-        }
+    if (lexer.token.kind == TOKEN_IDENT) {
+        struct lexer lexer_copy = lexer;
 
-        def = true;
         str = lexer.token.str;
         n = lexer.token.n;
 
         if (!lexer_next(&lexer)) return number_error(lexer_error(lexer.pos));
-        if (lexer.token.kind != TOKEN_EQUAL) {
-            return number_error(error(lexer.token.start_pos, "expected ="));
+        if (lexer.token.kind == TOKEN_EQUAL) {
+            def = true;
+            if (!lexer_next(&lexer)) return number_error(lexer_error(lexer.pos));
+        } else {
+            lexer = lexer_copy;
         }
-
-        if (!lexer_next(&lexer)) return number_error(lexer_error(lexer.pos));
     }
 
     struct calc_number result = parse_add_expr(state, &lexer);
