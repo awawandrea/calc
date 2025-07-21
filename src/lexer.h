@@ -19,7 +19,6 @@ enum token_kind {
     TOKEN_CLOSE_PAREN,
     TOKEN_HISTORY,
     TOKEN_END,
-    TOKEN_ERROR,
 };
 
 struct token {
@@ -38,8 +37,8 @@ struct lexer {
     struct token token;
 };
 
-struct lexer make_lexer(const char* line);
+bool make_lexer(struct lexer* lexer, const char* line);
 
-void lexer_next(struct lexer* lexer);
+bool lexer_next(struct lexer* lexer);
 
 #endif // #ifndef LEXER_H
