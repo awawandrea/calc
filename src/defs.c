@@ -1,11 +1,37 @@
 #include "defs.h"
 
+#include <assert.h>
 #include <stdlib.h>
 #include <math.h>
 
+static size_t compress_ident_char(char c) {
+    size_t k = 0;
+    if ('0' <= c && c <= '9') {
+        return c - '0';
+    }
+    k += '9' - '0' + 1;
+    if ('A' <= c && c <= 'Z') {
+        return k + c - 'A';
+    }
+    k += 'Z' - 'A' + 1;
+    if (c == '_') {
+        return k + c - '_';
+    }
+    k += 1;
+    assert('a' <= c && c <= 'z');
+    return k + c - 'a';
+}
+
+enum {
+    NODES_COUNT = '9' - '0' + 1
+                + 'Z' - 'A' + 1
+                + '_' - '_' + 1
+                + 'z' - 'a' + 1,
+};
+
 struct def_node {
     struct def_value value;
-    struct def_node* nodes[256];
+    struct def_node* nodes[NODES_COUNT];
 };
 
 void defs_set(struct defs* defs, const char* str, size_t n, struct def_value def_value) {
@@ -18,7 +44,8 @@ void defs_set(struct defs* defs, const char* str, size_t n, struct def_value def
             (*node)->value = def_value;
             break;
         } else {
-            node = &(*node)->nodes[(size_t) str[i]];
+            size_t k = compress_ident_char(str[i]);
+            node = &(*node)->nodes[k];
         }
     }
 }
@@ -26,7 +53,8 @@ void defs_set(struct defs* defs, const char* str, size_t n, struct def_value def
 struct def_value defs_get(const struct defs* trie, const char* str, size_t n) {
     struct def_node* node = trie->root;
     for (size_t i = 0; i < n && node != NULL; i++) {
-        node = node->nodes[(size_t) str[i]];
+        size_t k = compress_ident_char(str[i]);
+        node = node->nodes[k];
     }
     if (node == NULL || node->value.kind == DEF_NONE) {
         return (struct def_value) { .kind = DEF_NONE };
@@ -62,7 +90,7 @@ void defs_add_defaults(struct defs *defs) {
 
 static void defs_free_rec(struct def_node** node) {
     if (*node != NULL) {
-        for (size_t i = 0; i < 256; i++) {
+        for (size_t i = 0; i < NODES_COUNT; i++) {
             defs_free_rec(&(*node)->nodes[i]);
         }
         free(*node);
