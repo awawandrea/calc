@@ -1,7 +1,8 @@
 #include "calc.h"
 
-#include <stdint.h>
+#include <assert.h>
 #include <math.h>
+#include <stdint.h>
 
 #include "defs.h"
 #include "lexer.h"
@@ -9,7 +10,7 @@
 
 enum add_op { ADD_OP_NONE, ADD_OP_PLUS, ADD_OP_MINUS };
 enum sign { SIGN_NONE, SIGN_MINUS };
-enum mult_op { MULT_OP_NONE, MULT_OP_MULT, MULT_OP_DIV };
+enum mult_op { MULT_OP_NONE, MULT_OP_MULT, MULT_OP_DIV, MULT_OP_MOD };
 
 struct calc_sign {
     bool ok;
@@ -187,6 +188,10 @@ static struct calc_mult_op parse_mult_op(struct lexer* lexer) {
         if (!lexer_next(lexer)) return mult_op_error(lexer_error(lexer->pos));
 
         return mult_op_ok(MULT_OP_DIV);
+    } else if (lexer->token.kind == TOKEN_MOD) {
+        if (!lexer_next(lexer)) return mult_op_error(lexer_error(lexer->pos));
+
+        return mult_op_ok(MULT_OP_MOD);
     } else {
         return mult_op_ok(MULT_OP_NONE);
     }
@@ -221,8 +226,12 @@ static struct calc_number parse_mult_expr(struct calc_state* state, struct lexer
         struct calc_number y = parse_exp_expr(state, lexer);
         if (!y.ok) return y;
 
-        x.value = (op.mult_op == MULT_OP_MULT) 
-            ? x.value * y.value : x.value / y.value;
+        switch (op.mult_op) {
+            case MULT_OP_MULT: x.value *= y.value; break;
+            case MULT_OP_DIV: x.value /= y.value; break;
+            case MULT_OP_MOD: x.value = fmod(x.value, y.value); break;
+            default: assert(!"unreachable"); abort();
+        }
     }
 
     return x;

@@ -13,6 +13,7 @@ enum token_kind {
     TOKEN_MINUS,
     TOKEN_MULT,
     TOKEN_DIV,
+    TOKEN_MOD,
     TOKEN_EXP,
     TOKEN_OPEN_PAREN,
     TOKEN_CLOSE_PAREN,

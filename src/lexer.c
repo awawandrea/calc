@@ -40,6 +40,11 @@ bool lexer_next(struct lexer* lexer) {
             lexer->pos++;
             return true;
         }
+        case '%': {
+            lexer->token.kind = TOKEN_MOD;
+            lexer->pos++;
+            return true;
+        }
         case '^': {
             lexer->token.kind = TOKEN_EXP;
             lexer->pos++;
