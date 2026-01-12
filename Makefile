@@ -2,6 +2,8 @@ SRCS := $(shell find src/ -name '*.c')
 OBJS := $(SRCS:.c=.o)
 DEPS := $(SRCS:.c=.d)
 
+DESTDIR ?= /usr/local
+
 ifeq ($(DEBUG),1)
 	CFLAGS := -g -fsanitize=address,undefined
 else
@@ -18,6 +20,9 @@ src/%.o: src/%.c src/%.d
 
 calc: $(OBJS)
 	gcc -o $@ -Wall -Wextra $(CFLAGS) $^ -lm -lreadline
+
+install: calc
+	cp ./calc $(DESTDIR)/bin/
 
 .PHONY: clean
 clean:
