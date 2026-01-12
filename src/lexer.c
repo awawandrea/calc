@@ -19,52 +19,52 @@ bool calc_lexer_next(struct calc_lexer *lexer, struct calc_error *error) {
     }
     lexer->token.start_pos = lexer->pos;
     if (lexer->line[lexer->pos] == '\0') {
-        lexer->token.kind = TOKEN_END;
+        lexer->token.kind = CALC_TOKEN_END;
         return true;
     }
     switch (lexer->line[lexer->pos]) {
         case '+': {
-            lexer->token.kind = TOKEN_PLUS;
+            lexer->token.kind = CALC_TOKEN_PLUS;
             lexer->pos++;
             return true;
         }
         case '-': {
-            lexer->token.kind = TOKEN_MINUS;
+            lexer->token.kind = CALC_TOKEN_MINUS;
             lexer->pos++;
             return true;
         }
         case '*': {
-            lexer->token.kind = TOKEN_MULT;
+            lexer->token.kind = CALC_TOKEN_MULT;
             lexer->pos++;
             return true;
         }
         case '/': {
-            lexer->token.kind = TOKEN_DIV;
+            lexer->token.kind = CALC_TOKEN_DIV;
             lexer->pos++;
             return true;
         }
         case '%': {
-            lexer->token.kind = TOKEN_MOD;
+            lexer->token.kind = CALC_TOKEN_MOD;
             lexer->pos++;
             return true;
         }
         case '^': {
-            lexer->token.kind = TOKEN_EXP;
+            lexer->token.kind = CALC_TOKEN_EXP;
             lexer->pos++;
             return true;
         }
         case '(': {
-            lexer->token.kind = TOKEN_OPEN_PAREN;
+            lexer->token.kind = CALC_TOKEN_OPAREN;
             lexer->pos++;
             return true;
         }
         case ')': {
-            lexer->token.kind = TOKEN_CLOSE_PAREN;
+            lexer->token.kind = CALC_TOKEN_CPAREN;
             lexer->pos++;
             return true;
         }
         case '=': {
-            lexer->token.kind = TOKEN_EQUAL;
+            lexer->token.kind = CALC_TOKEN_EQUAL;
             lexer->pos++;
             return true;
         }
@@ -74,12 +74,12 @@ bool calc_lexer_next(struct calc_lexer *lexer, struct calc_error *error) {
             int index;
             const char *s = &lexer->line[lexer->pos];
             if (sscanf(s, "%lf%zn", &d, &n) == 1) {
-                lexer->token.kind = TOKEN_NUMBER;
+                lexer->token.kind = CALC_TOKEN_NUMBER;
                 lexer->token.value = d;
                 lexer->pos += n;
                 return true;
             } else if (sscanf(s, "$%d%zn", &index, &n) == 1) {
-                lexer->token.kind = TOKEN_HISTORY;
+                lexer->token.kind = CALC_TOKEN_HISTORY;
                 lexer->token.index = index;
                 lexer->pos += n;
                 return true;
@@ -89,10 +89,10 @@ bool calc_lexer_next(struct calc_lexer *lexer, struct calc_error *error) {
                     i++;
                 }
                 if (strncmp(&lexer->line[lexer->pos], "_", i) == 0) {
-                    lexer->token.kind = TOKEN_HISTORY;
+                    lexer->token.kind = CALC_TOKEN_HISTORY;
                     lexer->token.index = -1;
                 } else {
-                    lexer->token.kind = TOKEN_IDENT;
+                    lexer->token.kind = CALC_TOKEN_IDENT;
                     lexer->token.str = &lexer->line[lexer->pos];
                     lexer->token.n = i;
                 }

@@ -6,9 +6,9 @@
 typedef double (*fn_ptr)(double);
 
 enum calc_def_kind {
-    DEF_NONE,
-    DEF_NUM,
-    DEF_FUN,
+    CALC_DEF_NONE,
+    CALC_DEF_NUM,
+    CALC_DEF_FUN,
 };
 
 struct calc_def {

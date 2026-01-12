@@ -35,7 +35,7 @@ static bool parse_num_expr(
     double *result, struct calc_error *error,
     struct calc_state *state, struct calc_lexer *lexer
 ) {
-    if (lexer->token.kind == TOKEN_HISTORY) {
+    if (lexer->token.kind == CALC_TOKEN_HISTORY) {
         int idx = lexer->token.index;
         if (idx < 0) {
             idx = (int) state->history.len + idx;
@@ -49,18 +49,18 @@ static bool parse_num_expr(
         if (!calc_lexer_next(lexer, error)) return false;
 
         return true;
-    } else if (lexer->token.kind == TOKEN_NUMBER) {
+    } else if (lexer->token.kind == CALC_TOKEN_NUMBER) {
         *result = lexer->token.value;
 
         if (!calc_lexer_next(lexer, error)) return false;
 
         return true;
-    } else if (lexer->token.kind == TOKEN_OPEN_PAREN) {
+    } else if (lexer->token.kind == CALC_TOKEN_OPAREN) {
         if (!calc_lexer_next(lexer, error)) return false;
 
         if (!parse_add_expr(result, error, state, lexer)) return false;
 
-        if (lexer->token.kind != TOKEN_CLOSE_PAREN) {
+        if (lexer->token.kind != CALC_TOKEN_CPAREN) {
             *error = make_error(
                 lexer->token.start_pos,
                 "expected operator or close parenthesis"
@@ -71,16 +71,16 @@ static bool parse_num_expr(
         if (!calc_lexer_next(lexer, error)) return false;
 
         return true;
-    } else if (lexer->token.kind == TOKEN_IDENT) {
+    } else if (lexer->token.kind == CALC_TOKEN_IDENT) {
 
         struct calc_def def = calc_defs_get(&state->defs, lexer->token.str, lexer->token.n);
 
-        if (def.kind == DEF_NONE) {
+        if (def.kind == CALC_DEF_NONE) {
             *error = make_error(lexer->token.start_pos, "undefined variable");
             return false;
         }
 
-        if (def.kind == DEF_NUM) {
+        if (def.kind == CALC_DEF_NUM) {
             *result = def.number;
 
             if (!calc_lexer_next(lexer, error)) return false;
@@ -91,7 +91,7 @@ static bool parse_num_expr(
 
             if (!calc_lexer_next(lexer, error)) return false;
 
-            if (lexer->token.kind != TOKEN_OPEN_PAREN) {
+            if (lexer->token.kind != CALC_TOKEN_OPAREN) {
                 *error = make_error(lexer->token.start_pos, "expected open parenthesis");
                 return false;
             }
@@ -101,7 +101,7 @@ static bool parse_num_expr(
             double x;
             if (!parse_add_expr(&x, error, state, lexer)) return false;
 
-            if (lexer->token.kind != TOKEN_CLOSE_PAREN) {
+            if (lexer->token.kind != CALC_TOKEN_CPAREN) {
                 *error = make_error(
                     lexer->token.start_pos,
                     "expected operator or close parenthesis"
@@ -127,17 +127,17 @@ static bool parse_mult_op(
     enum mult_op *result, struct calc_error *error,
     struct calc_lexer *lexer
 ) {
-    if (lexer->token.kind == TOKEN_MULT) {
+    if (lexer->token.kind == CALC_TOKEN_MULT) {
         if (!calc_lexer_next(lexer, error)) return false;
 
         *result = MULT_OP_MULT;
         return true;
-    } else if (lexer->token.kind == TOKEN_DIV) {
+    } else if (lexer->token.kind == CALC_TOKEN_DIV) {
         if (!calc_lexer_next(lexer, error)) return false;
 
         *result = MULT_OP_DIV;
         return true;
-    } else if (lexer->token.kind == TOKEN_MOD) {
+    } else if (lexer->token.kind == CALC_TOKEN_MOD) {
         if (!calc_lexer_next(lexer, error)) return false;
 
         *result = MULT_OP_MOD;
@@ -155,7 +155,7 @@ static bool parse_exp_expr(
     double x;
     if (!parse_num_expr(&x,error, state, lexer)) return false;
 
-    if (lexer->token.kind == TOKEN_EXP) {
+    if (lexer->token.kind == CALC_TOKEN_EXP) {
         if (!calc_lexer_next(lexer, error)) return false;
 
         double y;
@@ -202,11 +202,11 @@ static bool parse_add_op(
     enum add_op *result, struct calc_error *error,
     struct calc_lexer *lexer
 ) {
-    if (lexer->token.kind == TOKEN_PLUS) {
+    if (lexer->token.kind == CALC_TOKEN_PLUS) {
         if (!calc_lexer_next(lexer, error)) return false;
         *result = ADD_OP_PLUS;
         return true;
-    } else if (lexer->token.kind == TOKEN_MINUS) {
+    } else if (lexer->token.kind == CALC_TOKEN_MINUS) {
         if (!calc_lexer_next(lexer, error)) return false;
         *result = ADD_OP_MINUS;
         return true;
@@ -220,7 +220,7 @@ static bool parse_sign(
     enum sign *result, struct calc_error *error,
     struct calc_lexer *lexer
 ) {
-    if (lexer->token.kind == TOKEN_MINUS) {
+    if (lexer->token.kind == CALC_TOKEN_MINUS) {
         if (!calc_lexer_next(lexer, error)) return false;
         *result = SIGN_MINUS;
         return true;
@@ -268,7 +268,7 @@ bool calc(
     bool def = false;
     const char *str; size_t n;
 
-    if (lexer.token.kind == TOKEN_IDENT) {
+    if (lexer.token.kind == CALC_TOKEN_IDENT) {
         struct calc_lexer lexer_copy = lexer;
 
         str = lexer.token.str;
@@ -276,7 +276,7 @@ bool calc(
 
         if (!calc_lexer_next(&lexer, error)) return false;
 
-        if (lexer.token.kind == TOKEN_EQUAL) {
+        if (lexer.token.kind == CALC_TOKEN_EQUAL) {
             def = true;
             if (!calc_lexer_next(&lexer, error)) return false;
         } else {
@@ -286,7 +286,7 @@ bool calc(
 
     if (!parse_add_expr(result, error, state, &lexer)) return false;
 
-    if (lexer.token.kind != TOKEN_END) {
+    if (lexer.token.kind != CALC_TOKEN_END) {
         *error = make_error(
             lexer.token.start_pos,
             "expected operator or end of input"
@@ -297,7 +297,7 @@ bool calc(
     da_append(&state->history, *result);
 
     if (def) {
-        struct calc_def def = { .kind = DEF_NUM, .number = *result };
+        struct calc_def def = { .kind = CALC_DEF_NUM, .number = *result };
         calc_defs_set(&state->defs, str, n, def);
     }
 

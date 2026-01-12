@@ -56,19 +56,19 @@ struct calc_def calc_defs_get(const struct calc_defs *trie, const char *str, siz
         size_t k = compress_ident_char(str[i]);
         node = node->nodes[k];
     }
-    if (node == NULL || node->def.kind == DEF_NONE) {
-        return (struct calc_def) { .kind = DEF_NONE };
+    if (node == NULL || node->def.kind == CALC_DEF_NONE) {
+        return (struct calc_def) { .kind = CALC_DEF_NONE };
     } else {
         return node->def;
     }
 }
 
 static inline struct calc_def def_fun(fn_ptr fn) {
-    return (struct calc_def) { .kind = DEF_FUN, .fn = fn };
+    return (struct calc_def) { .kind = CALC_DEF_FUN, .fn = fn };
 }
 
 static inline struct calc_def def_num(double number) {
-    return (struct calc_def) { .kind = DEF_NUM, .number = number };
+    return (struct calc_def) { .kind = CALC_DEF_NUM, .number = number };
 }
 
 void calc_defs_add_defaults(struct calc_defs *defs) {
