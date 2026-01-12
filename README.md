@@ -58,7 +58,7 @@ script mode or removing it entirely, however it is not a big issue.
                    | <identifier>
                    | <identifier> "(" <add-expresion> ")"
 
-<history-reference> ::= "$" <digit>+
+<history-reference> ::= "$" <sign> <digit>+
                       | "_"
 
 <number> ::= whatever scanf %lf accepts lmao
