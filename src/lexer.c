@@ -5,15 +5,15 @@
 #include <stdint.h>
 #include <string.h>
 
-bool make_lexer(
+bool calc_make_lexer(
     struct calc_lexer* lexer, struct calc_error *error,
     const char* line
 ) {
     *lexer = (struct calc_lexer) { .line = line, .pos = 0 };
-    return lexer_next(lexer, error);
+    return calc_lexer_next(lexer, error);
 }
 
-bool lexer_next(struct calc_lexer* lexer, struct calc_error *error) {
+bool calc_lexer_next(struct calc_lexer* lexer, struct calc_error *error) {
     while (isspace(lexer->line[lexer->pos])) {
         lexer->pos++;
     }

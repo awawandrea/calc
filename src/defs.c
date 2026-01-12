@@ -29,19 +29,19 @@ enum {
                 + 'z' - 'a' + 1,
 };
 
-struct def_node {
-    struct def_value value;
-    struct def_node* nodes[NODES_COUNT];
+struct calc_def_node {
+    struct calc_def def;
+    struct calc_def_node* nodes[NODES_COUNT];
 };
 
-void defs_set(struct defs* defs, const char* str, size_t n, struct def_value def_value) {
-    struct def_node** node = &defs->root;
+void calc_defs_set(struct calc_defs* defs, const char* str, size_t n, struct calc_def def) {
+    struct calc_def_node** node = &defs->root;
     for (size_t i = 0;; i++) {
         if (*node == NULL) {
-            *node = calloc(1, sizeof(struct def_node));
+            *node = calloc(1, sizeof(struct calc_def_node));
         }
         if (i >= n) {
-            (*node)->value = def_value;
+            (*node)->def = def;
             break;
         } else {
             size_t k = compress_ident_char(str[i]);
@@ -50,45 +50,45 @@ void defs_set(struct defs* defs, const char* str, size_t n, struct def_value def
     }
 }
 
-struct def_value defs_get(const struct defs* trie, const char* str, size_t n) {
-    struct def_node* node = trie->root;
+struct calc_def calc_defs_get(const struct calc_defs* trie, const char* str, size_t n) {
+    struct calc_def_node* node = trie->root;
     for (size_t i = 0; i < n && node != NULL; i++) {
         size_t k = compress_ident_char(str[i]);
         node = node->nodes[k];
     }
-    if (node == NULL || node->value.kind == DEF_NONE) {
-        return (struct def_value) { .kind = DEF_NONE };
+    if (node == NULL || node->def.kind == DEF_NONE) {
+        return (struct calc_def) { .kind = DEF_NONE };
     } else {
-        return node->value;
+        return node->def;
     }
 }
 
-static inline struct def_value def_fun(fn_ptr fn) {
-    return (struct def_value) { .kind = DEF_FUN, .fn = fn };
+static inline struct calc_def def_fun(fn_ptr fn) {
+    return (struct calc_def) { .kind = DEF_FUN, .fn = fn };
 }
 
-static inline struct def_value def_num(double number) {
-    return (struct def_value) { .kind = DEF_NUM, .number = number };
+static inline struct calc_def def_num(double number) {
+    return (struct calc_def) { .kind = DEF_NUM, .number = number };
 }
 
-void defs_add_defaults(struct defs *defs) {
-    defs_set(defs,  "acos",  sizeof("acos") - 1, def_fun(acos));
-    defs_set(defs,  "asin",  sizeof("asin") - 1, def_fun(asin));
-    defs_set(defs,  "atan",  sizeof("atan") - 1, def_fun(atan));
-    defs_set(defs,   "cos",   sizeof("cos") - 1, def_fun(cos));
-    defs_set(defs,   "exp",   sizeof("exp") - 1, def_fun(exp));
-    defs_set(defs,   "log",   sizeof("log") - 1, def_fun(log));
-    defs_set(defs, "log10", sizeof("log10") - 1, def_fun(log10));
-    defs_set(defs,  "log2",  sizeof("log2") - 1, def_fun(log2));
-    defs_set(defs,   "sin",   sizeof("sin") - 1, def_fun(sin));
-    defs_set(defs,  "sqrt",  sizeof("sqrt") - 1, def_fun(sqrt));
-    defs_set(defs,   "tan",   sizeof("tan") - 1, def_fun(tan));
-    defs_set(defs,     "e",     sizeof("e") - 1, def_num(2.71828182845904523536));
-    defs_set(defs,    "pi",    sizeof("pi") - 1, def_num(3.14159265358979323844));
-    defs_set(defs,   "tau",   sizeof("tau") - 1, def_num(6.28318530717958647688));
+void calc_defs_add_defaults(struct calc_defs *defs) {
+    calc_defs_set(defs,  "acos",  sizeof("acos") - 1, def_fun(acos));
+    calc_defs_set(defs,  "asin",  sizeof("asin") - 1, def_fun(asin));
+    calc_defs_set(defs,  "atan",  sizeof("atan") - 1, def_fun(atan));
+    calc_defs_set(defs,   "cos",   sizeof("cos") - 1, def_fun(cos));
+    calc_defs_set(defs,   "exp",   sizeof("exp") - 1, def_fun(exp));
+    calc_defs_set(defs,   "log",   sizeof("log") - 1, def_fun(log));
+    calc_defs_set(defs, "log10", sizeof("log10") - 1, def_fun(log10));
+    calc_defs_set(defs,  "log2",  sizeof("log2") - 1, def_fun(log2));
+    calc_defs_set(defs,   "sin",   sizeof("sin") - 1, def_fun(sin));
+    calc_defs_set(defs,  "sqrt",  sizeof("sqrt") - 1, def_fun(sqrt));
+    calc_defs_set(defs,   "tan",   sizeof("tan") - 1, def_fun(tan));
+    calc_defs_set(defs,     "e",     sizeof("e") - 1, def_num(2.71828182845904523536));
+    calc_defs_set(defs,    "pi",    sizeof("pi") - 1, def_num(3.14159265358979323844));
+    calc_defs_set(defs,   "tau",   sizeof("tau") - 1, def_num(6.28318530717958647688));
 }
 
-static void defs_free_rec(struct def_node** node) {
+static void defs_free_rec(struct calc_def_node** node) {
     if (*node != NULL) {
         for (size_t i = 0; i < NODES_COUNT; i++) {
             defs_free_rec(&(*node)->nodes[i]);
@@ -98,6 +98,6 @@ static void defs_free_rec(struct def_node** node) {
     }
 }
 
-void defs_free(struct defs *defs) {
+void calc_defs_free(struct calc_defs *defs) {
     defs_free_rec(&defs->root);
 }

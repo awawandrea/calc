@@ -14,7 +14,7 @@ struct calc_history {
 
 struct calc_state {
     struct calc_history history;
-    struct defs defs;
+    struct calc_defs defs;
 };
 
 bool calc(

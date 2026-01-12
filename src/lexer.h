@@ -42,11 +42,11 @@ struct calc_error {
     const char* msg;
 };
 
-bool make_lexer(
+bool calc_make_lexer(
     struct calc_lexer *lexer, struct calc_error *error,
     const char *line
 );
 
-bool lexer_next(struct calc_lexer *lexer, struct calc_error *error);
+bool calc_lexer_next(struct calc_lexer *lexer, struct calc_error *error);
 
 #endif // #ifndef LEXER_H
