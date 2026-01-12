@@ -7,7 +7,7 @@ Simple command-line calculator written in C.
 The code currently depends on GNU readline and GNU getopts.
 
 To build it simply run `make`. The code can also be installed via `make
-install` or `make DESDIR=<install_dir> install`.
+install` or `make DESTDIR=<install_dir> install`.
 
 ## Limitations
 
