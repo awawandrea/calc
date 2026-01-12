@@ -20,12 +20,12 @@ struct calc_def {
 };
 
 struct calc_defs {
-    struct calc_def_node* root;
+    struct calc_def_node *root;
 };
 
-void calc_defs_add_defaults(struct calc_defs* defs);
-void calc_defs_set(struct calc_defs* defs, const char* str, size_t n, struct calc_def def);
-struct calc_def calc_defs_get(const struct calc_defs* defs, const char* str, size_t n);
-void calc_defs_free(struct calc_defs* defs);
+void calc_defs_add_defaults(struct calc_defs *defs);
+void calc_defs_set(struct calc_defs *defs, const char *str, size_t n, struct calc_def def);
+struct calc_def calc_defs_get(const struct calc_defs *defs, const char *str, size_t n);
+void calc_defs_free(struct calc_defs *defs);
 
 #endif // #ifndef DEFS_H

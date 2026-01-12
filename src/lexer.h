@@ -39,7 +39,7 @@ struct calc_lexer {
 
 struct calc_error {
     size_t pos;
-    const char* msg;
+    const char *msg;
 };
 
 bool calc_make_lexer(

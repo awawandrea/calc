@@ -31,11 +31,11 @@ enum {
 
 struct calc_def_node {
     struct calc_def def;
-    struct calc_def_node* nodes[NODES_COUNT];
+    struct calc_def_node *nodes[NODES_COUNT];
 };
 
-void calc_defs_set(struct calc_defs* defs, const char* str, size_t n, struct calc_def def) {
-    struct calc_def_node** node = &defs->root;
+void calc_defs_set(struct calc_defs *defs, const char *str, size_t n, struct calc_def def) {
+    struct calc_def_node **node = &defs->root;
     for (size_t i = 0;; i++) {
         if (*node == NULL) {
             *node = calloc(1, sizeof(struct calc_def_node));
@@ -50,8 +50,8 @@ void calc_defs_set(struct calc_defs* defs, const char* str, size_t n, struct cal
     }
 }
 
-struct calc_def calc_defs_get(const struct calc_defs* trie, const char* str, size_t n) {
-    struct calc_def_node* node = trie->root;
+struct calc_def calc_defs_get(const struct calc_defs *trie, const char *str, size_t n) {
+    struct calc_def_node *node = trie->root;
     for (size_t i = 0; i < n && node != NULL; i++) {
         size_t k = compress_ident_char(str[i]);
         node = node->nodes[k];
@@ -88,7 +88,7 @@ void calc_defs_add_defaults(struct calc_defs *defs) {
     calc_defs_set(defs,   "tau",   sizeof("tau") - 1, def_num(6.28318530717958647688));
 }
 
-static void defs_free_rec(struct calc_def_node** node) {
+static void defs_free_rec(struct calc_def_node **node) {
     if (*node != NULL) {
         for (size_t i = 0; i < NODES_COUNT; i++) {
             defs_free_rec(&(*node)->nodes[i]);

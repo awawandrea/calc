@@ -6,14 +6,14 @@
 #include <string.h>
 
 bool calc_make_lexer(
-    struct calc_lexer* lexer, struct calc_error *error,
-    const char* line
+    struct calc_lexer *lexer, struct calc_error *error,
+    const char *line
 ) {
     *lexer = (struct calc_lexer) { .line = line, .pos = 0 };
     return calc_lexer_next(lexer, error);
 }
 
-bool calc_lexer_next(struct calc_lexer* lexer, struct calc_error *error) {
+bool calc_lexer_next(struct calc_lexer *lexer, struct calc_error *error) {
     while (isspace(lexer->line[lexer->pos])) {
         lexer->pos++;
     }
@@ -72,7 +72,7 @@ bool calc_lexer_next(struct calc_lexer* lexer, struct calc_error *error) {
             size_t n;
             double d;
             int index;
-            const char* s = &lexer->line[lexer->pos];
+            const char *s = &lexer->line[lexer->pos];
             if (sscanf(s, "%lf%zn", &d, &n) == 1) {
                 lexer->token.kind = TOKEN_NUMBER;
                 lexer->token.value = d;

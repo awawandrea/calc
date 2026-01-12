@@ -7,7 +7,7 @@
 #include "defs.h"
 
 struct calc_history {
-    double* items;
+    double *items;
     size_t len;
     size_t cap;
 };
@@ -19,11 +19,11 @@ struct calc_state {
 
 bool calc(
     double *result, struct calc_error *error,
-    struct calc_state* state, const char* line
+    struct calc_state *state, const char *line
 );
 
-void calc_state_init(struct calc_state* state);
+void calc_state_init(struct calc_state *state);
 
-void calc_state_free(struct calc_state* state);
+void calc_state_free(struct calc_state *state);
 
 #endif // #ifndef CALC_H

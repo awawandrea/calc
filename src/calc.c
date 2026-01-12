@@ -22,18 +22,18 @@ void calc_state_free(struct calc_state *state) {
     da_free(&state->history);
 }
 
-static inline struct calc_error make_error(size_t pos, const char* msg) {
+static inline struct calc_error make_error(size_t pos, const char *msg) {
     return (struct calc_error) { .pos = pos, .msg = msg };
 }
 
 static bool parse_add_expr(
     double *result, struct calc_error *error,
-    struct calc_state* state, struct calc_lexer* lexer
+    struct calc_state *state, struct calc_lexer *lexer
 );
 
 static bool parse_num_expr(
     double *result, struct calc_error *error,
-    struct calc_state* state, struct calc_lexer* lexer
+    struct calc_state *state, struct calc_lexer *lexer
 ) {
     if (lexer->token.kind == TOKEN_HISTORY) {
         int idx = lexer->token.index;
@@ -125,7 +125,7 @@ static bool parse_num_expr(
 
 static bool parse_mult_op(
     enum mult_op *result, struct calc_error *error,
-    struct calc_lexer* lexer
+    struct calc_lexer *lexer
 ) {
     if (lexer->token.kind == TOKEN_MULT) {
         if (!calc_lexer_next(lexer, error)) return false;
@@ -150,7 +150,7 @@ static bool parse_mult_op(
 
 static bool parse_exp_expr(
     double *result, struct calc_error *error,
-    struct calc_state* state, struct calc_lexer* lexer
+    struct calc_state *state, struct calc_lexer *lexer
 ) {
     double x;
     if (!parse_num_expr(&x,error, state, lexer)) return false;
@@ -170,7 +170,7 @@ static bool parse_exp_expr(
 
 static bool parse_mult_expr(
     double *result, struct calc_error *error,
-    struct calc_state* state, struct calc_lexer* lexer
+    struct calc_state *state, struct calc_lexer *lexer
 ) {
     double x;
     if (!parse_exp_expr(&x, error, state, lexer)) return false;
@@ -200,7 +200,7 @@ static bool parse_mult_expr(
 
 static bool parse_add_op(
     enum add_op *result, struct calc_error *error,
-    struct calc_lexer* lexer
+    struct calc_lexer *lexer
 ) {
     if (lexer->token.kind == TOKEN_PLUS) {
         if (!calc_lexer_next(lexer, error)) return false;
@@ -218,7 +218,7 @@ static bool parse_add_op(
 
 static bool parse_sign(
     enum sign *result, struct calc_error *error,
-    struct calc_lexer* lexer
+    struct calc_lexer *lexer
 ) {
     if (lexer->token.kind == TOKEN_MINUS) {
         if (!calc_lexer_next(lexer, error)) return false;
@@ -232,7 +232,7 @@ static bool parse_sign(
 
 static bool parse_add_expr(
     double *result, struct calc_error *error,
-    struct calc_state* state, struct calc_lexer* lexer
+    struct calc_state *state, struct calc_lexer *lexer
 ) {
     enum sign sign;
     if (!parse_sign(&sign, error, lexer)) return false;
@@ -260,13 +260,13 @@ static bool parse_add_expr(
 
 bool calc(
     double *result, struct calc_error *error,
-    struct calc_state* state, const char* line
+    struct calc_state *state, const char *line
 ) {
     struct calc_lexer lexer;
     if (!calc_make_lexer(&lexer, error, line)) return false;
 
     bool def = false;
-    const char* str; size_t n;
+    const char *str; size_t n;
 
     if (lexer.token.kind == TOKEN_IDENT) {
         struct calc_lexer lexer_copy = lexer;

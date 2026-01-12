@@ -14,7 +14,7 @@
 #include "calc.h"
 
 static void report_error(
-    size_t line, size_t column, const char* msg,
+    size_t line, size_t column, const char *msg,
     size_t prompt_len, bool interactive
 ) {
     if (!interactive) {
@@ -29,12 +29,12 @@ static void report_error(
     fputc('\n', stdout);
 }
 
-static char* my_readline(const char* prompt, bool interactive) {
+static char *my_readline(const char *prompt, bool interactive) {
     if (interactive) {
         return readline(prompt);
     } else {
         struct {
-            char* items;
+            char *items;
             size_t len;
             size_t cap;
         } line = {0};
@@ -51,7 +51,7 @@ static char* my_readline(const char* prompt, bool interactive) {
     }
 }
 
-static void print_usage(FILE* out, const char* exec_name) {
+static void print_usage(FILE *out, const char *exec_name) {
     fprintf(out, "Usage: %s [OPTION]...\n", exec_name);
     fprintf(out, "Options:\n");
     fprintf(out, "  -h, --help           show usage\n");
@@ -60,10 +60,10 @@ static void print_usage(FILE* out, const char* exec_name) {
     fprintf(out, "  -p, --prompt PROMPT  set a custom prompt for interactive mode\n");
 }
 
-int main(int argc, char* argv[]) {
+int main(int argc, char *argv[]) {
     int status = EXIT_SUCCESS;
 
-    const char* exec_name = argv[0];
+    const char *exec_name = argv[0];
 
     int interactive = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
 
@@ -74,7 +74,7 @@ int main(int argc, char* argv[]) {
         {.name = "prompt", .has_arg = required_argument, .flag = NULL, .val = 'p'},
     };
 
-    char* prompt = strdup("> ");
+    char *prompt = strdup("> ");
     for (int o; o = getopt_long(argc, argv, "hisp:", long_options, NULL), o != -1;) {
         switch (o) {
             case 'h': {
@@ -115,7 +115,7 @@ int main(int argc, char* argv[]) {
     size_t line_number = 0;
     struct calc_state state;
     calc_state_init(&state);
-    for (char* line; line = my_readline(prompt, interactive), line != NULL; line_number++) {
+    for (char *line; line = my_readline(prompt, interactive), line != NULL; line_number++) {
         if (line[0] != '\0') {
             double result; struct calc_error error;
             if (!calc(&result, &error, &state, line)) {
