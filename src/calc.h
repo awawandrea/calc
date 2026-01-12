@@ -17,20 +17,10 @@ struct calc_state {
     struct defs defs;
 };
 
-struct calc_error {
-    size_t pos;
-    const char* msg;
-};
-
-struct calc_number {
-    bool ok;
-    union {
-        double value;
-        struct calc_error error;
-    };
-};
-
-struct calc_number calc(struct calc_state* state, const char* line);
+bool calc(
+    double *result, struct calc_error *error,
+    struct calc_state* state, const char* line
+);
 
 void calc_state_init(struct calc_state* state);
 

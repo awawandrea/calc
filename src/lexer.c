@@ -5,12 +5,15 @@
 #include <stdint.h>
 #include <string.h>
 
-bool make_lexer(struct lexer* lexer, const char* line) {
-    *lexer = (struct lexer) { .line = line, .pos = 0 };
-    return lexer_next(lexer);
+bool make_lexer(
+    struct calc_lexer* lexer, struct calc_error *error,
+    const char* line
+) {
+    *lexer = (struct calc_lexer) { .line = line, .pos = 0 };
+    return lexer_next(lexer, error);
 }
 
-bool lexer_next(struct lexer* lexer) {
+bool lexer_next(struct calc_lexer* lexer, struct calc_error *error) {
     while (isspace(lexer->line[lexer->pos])) {
         lexer->pos++;
     }
@@ -98,5 +101,7 @@ bool lexer_next(struct lexer* lexer) {
             }
         }
     }
+    error->msg = "unexpected token";
+    error->pos = lexer->pos;
     return false;
 }

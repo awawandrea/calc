@@ -12,77 +12,6 @@ enum add_op { ADD_OP_NONE, ADD_OP_PLUS, ADD_OP_MINUS };
 enum sign { SIGN_NONE, SIGN_MINUS };
 enum mult_op { MULT_OP_NONE, MULT_OP_MULT, MULT_OP_DIV, MULT_OP_MOD };
 
-struct calc_sign {
-    bool ok;
-    union {
-        enum sign sign;
-        struct calc_error error;
-    };
-};
-
-struct calc_add_op {
-    bool ok;
-    union {
-        enum add_op add_op;
-        struct calc_error error;
-    };
-};
-
-struct calc_mult_op {
-    bool ok;
-    union {
-        enum mult_op mult_op;
-        struct calc_error error;
-    };
-};
-
-struct calc_patch {
-    bool ok;
-    union {
-        struct calc_error error;
-    };
-};
-
-static inline struct calc_error error(size_t pos, const char* msg) {
-    return (struct calc_error) { .pos = pos, .msg = msg };
-}
-
-static inline struct calc_number number_ok(double value) {
-    return (struct calc_number) { .ok = true, .value = value };
-}
-
-static inline struct calc_number number_error(struct calc_error error) {
-    return (struct calc_number) { .ok = false, .error = error };
-}
-
-static inline struct calc_add_op add_op_ok(enum add_op add_op) {
-    return (struct calc_add_op) { .ok = true, .add_op = add_op };
-}
-
-static inline struct calc_add_op add_op_error(struct calc_error error) {
-    return (struct calc_add_op) { .ok = false, .error = error };
-}
-
-static inline struct calc_sign sign_ok(enum sign sign) {
-    return (struct calc_sign) { .ok = true, .sign = sign };
-}
-
-static inline struct calc_sign sign_error(struct calc_error error) {
-    return (struct calc_sign) { .ok = false, .error = error };
-}
-
-static inline struct calc_mult_op mult_op_ok(enum mult_op mult_op) {
-    return (struct calc_mult_op) { .ok = true, .mult_op = mult_op };
-}
-
-static inline struct calc_mult_op mult_op_error(struct calc_error error) {
-    return (struct calc_mult_op) { .ok = false, .error = error };
-}
-
-static inline struct calc_error lexer_error(size_t pos) {
-    return (struct calc_error) {.pos = pos, .msg = "could not parse token"};
-}
-
 void calc_state_init(struct calc_state *state) {
     *state = (struct calc_state) {0};
     defs_add_defaults(&state->defs);
@@ -93,235 +22,285 @@ void calc_state_free(struct calc_state *state) {
     da_free(&state->history);
 }
 
-static struct calc_number parse_add_expr(struct calc_state* state, struct lexer* lexer);
+static inline struct calc_error make_error(size_t pos, const char* msg) {
+    return (struct calc_error) { .pos = pos, .msg = msg };
+}
 
-static struct calc_number parse_num_expr(struct calc_state* state, struct lexer* lexer) {
+static bool parse_add_expr(
+    double *result, struct calc_error *error,
+    struct calc_state* state, struct calc_lexer* lexer
+);
+
+static bool parse_num_expr(
+    double *result, struct calc_error *error,
+    struct calc_state* state, struct calc_lexer* lexer
+) {
     if (lexer->token.kind == TOKEN_HISTORY) {
         int idx = lexer->token.index;
         if (idx < 0) {
             idx = (int) state->history.len + idx;
         }
         if (idx < 0 || idx >= (int) state->history.len) {
-            return number_error(error(lexer->token.start_pos, "history index out of range"));
+            *error = make_error(lexer->token.start_pos, "history index out of range");
+            return false;
         }
-        double result = state->history.items[idx];
+        *result = state->history.items[idx];
 
-        if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+        if (!lexer_next(lexer, error)) return false;
 
-        return number_ok(result);
+        return true;
     } else if (lexer->token.kind == TOKEN_NUMBER) {
-        double x = lexer->token.value;
+        *result = lexer->token.value;
 
-        if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+        if (!lexer_next(lexer, error)) return false;
 
-        return number_ok(x);
+        return true;
     } else if (lexer->token.kind == TOKEN_OPEN_PAREN) {
-        if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+        if (!lexer_next(lexer, error)) return false;
 
-        struct calc_number result = parse_add_expr(state, lexer);
-        if (!result.ok) return result;
+        if (!parse_add_expr(result, error, state, lexer)) return false;
 
         if (lexer->token.kind != TOKEN_CLOSE_PAREN) {
-            return number_error(error(
+            *error = make_error(
                 lexer->token.start_pos,
                 "expected operator or close parenthesis"
-            ));
+            );
+            return false;
         }
 
-        if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+        if (!lexer_next(lexer, error)) return false;
 
-        return result;
+        return true;
     } else if (lexer->token.kind == TOKEN_IDENT) {
 
         struct def_value def_value = defs_get(&state->defs, lexer->token.str, lexer->token.n);
 
         if (def_value.kind == DEF_NONE) {
-            return number_error(error(lexer->token.start_pos, "undefined variable"));
+            *error = make_error(lexer->token.start_pos, "undefined variable");
+            return false;
         }
 
         if (def_value.kind == DEF_NUM) {
-            double x = def_value.number;
+            *result = def_value.number;
 
-            if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+            if (!lexer_next(lexer, error)) return false;
 
-            return number_ok(x);
+            return true;
         } else {
             fn_ptr fn = def_value.fn;
 
-            if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+            if (!lexer_next(lexer, error)) return false;
 
             if (lexer->token.kind != TOKEN_OPEN_PAREN) {
-                return number_error(error(lexer->token.start_pos, "expected open parenthesis"));
+                *error = make_error(lexer->token.start_pos, "expected open parenthesis");
+                return false;
             }
 
-            if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+            if (!lexer_next(lexer, error)) return false;
 
-            struct calc_number x = parse_add_expr(state, lexer);
-            if (!x.ok) return x;
+            double x;
+            if (!parse_add_expr(&x, error, state, lexer)) return false;
 
             if (lexer->token.kind != TOKEN_CLOSE_PAREN) {
-                return number_error(error(
+                *error = make_error(
                     lexer->token.start_pos,
                     "expected operator or close parenthesis"
-                ));
+                );
+                return false;
             }
 
-            if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+            if (!lexer_next(lexer, error)) return false;
             
-            return number_ok(fn(x.value));
+            *result = fn(x);
+            return true;
         }
-
     } else {
-        return number_error(error(
+        *error = make_error(
             lexer->token.start_pos,
             "expected number, open parenthesis or function"
-        ));
+        );
+        return false;
     }
 }
 
-static struct calc_mult_op parse_mult_op(struct lexer* lexer) {
+static bool parse_mult_op(
+    enum mult_op *result, struct calc_error *error,
+    struct calc_lexer* lexer
+) {
     if (lexer->token.kind == TOKEN_MULT) {
-        if (!lexer_next(lexer)) return mult_op_error(lexer_error(lexer->pos));
+        if (!lexer_next(lexer, error)) return false;
 
-        return mult_op_ok(MULT_OP_MULT);
+        *result = MULT_OP_MULT;
+        return true;
     } else if (lexer->token.kind == TOKEN_DIV) {
-        if (!lexer_next(lexer)) return mult_op_error(lexer_error(lexer->pos));
+        if (!lexer_next(lexer, error)) return false;
 
-        return mult_op_ok(MULT_OP_DIV);
+        *result = MULT_OP_DIV;
+        return true;
     } else if (lexer->token.kind == TOKEN_MOD) {
-        if (!lexer_next(lexer)) return mult_op_error(lexer_error(lexer->pos));
+        if (!lexer_next(lexer, error)) return false;
 
-        return mult_op_ok(MULT_OP_MOD);
+        *result = MULT_OP_MOD;
+        return true;
     } else {
-        return mult_op_ok(MULT_OP_NONE);
+        *result = MULT_OP_NONE;
+        return true;
     }
 }
 
-static struct calc_number parse_exp_expr(struct calc_state* state, struct lexer* lexer) {
-    struct calc_number x = parse_num_expr(state, lexer);
-    if (!x.ok) return x;
+static bool parse_exp_expr(
+    double *result, struct calc_error *error,
+    struct calc_state* state, struct calc_lexer* lexer
+) {
+    double x;
+    if (!parse_num_expr(&x,error, state, lexer)) return false;
 
     if (lexer->token.kind == TOKEN_EXP) {
-        if (!lexer_next(lexer)) return number_error(lexer_error(lexer->pos));
+        if (!lexer_next(lexer, error)) return false;
 
-        struct calc_number y = parse_exp_expr(state, lexer);
-        if (!y.ok) return y;
+        double y;
+        if (!parse_exp_expr(&y, error, state, lexer)) return false;
 
-        x.value = pow(x.value, y.value);
+        x = pow(x, y);
     }
 
-    return x;
+    *result = x;
+    return true;
 }
 
-static struct calc_number parse_mult_expr(struct calc_state* state, struct lexer* lexer) {
-    struct calc_number x = parse_exp_expr(state, lexer);
-    if (!x.ok) return x;
+static bool parse_mult_expr(
+    double *result, struct calc_error *error,
+    struct calc_state* state, struct calc_lexer* lexer
+) {
+    double x;
+    if (!parse_exp_expr(&x, error, state, lexer)) return false;
 
     while (true) {
-        struct calc_mult_op op = parse_mult_op(lexer);
-        if (!op.ok) return number_error(op.error);
+        enum mult_op op;
+        if (!parse_mult_op(&op, error, lexer)) return false;
 
-        if (op.mult_op == MULT_OP_NONE) break;
+        if (op == MULT_OP_NONE) break;
 
-        struct calc_number y = parse_exp_expr(state, lexer);
-        if (!y.ok) return y;
+        double y;
+        if (!parse_exp_expr(&y, error, state, lexer)) return false;
 
-        switch (op.mult_op) {
-            case MULT_OP_MULT: x.value *= y.value; break;
-            case MULT_OP_DIV: x.value /= y.value; break;
-            case MULT_OP_MOD: x.value = fmod(x.value, y.value); break;
-            default: assert(!"unreachable"); abort();
+        switch (op) {
+            case MULT_OP_MULT: x *= y; break;
+            case MULT_OP_DIV: x /= y; break;
+            case MULT_OP_MOD: x = fmod(x, y); break;
+            default:
+                fprintf(stderr, "%s:%d: unreachable: mult_op\n", __FILE__, __LINE__);
+                abort();
         }
     }
 
-    return x;
+    *result = x;
+    return true;
 }
 
-static struct calc_add_op parse_add_op(struct lexer* lexer) {
+static bool parse_add_op(
+    enum add_op *result, struct calc_error *error,
+    struct calc_lexer* lexer
+) {
     if (lexer->token.kind == TOKEN_PLUS) {
-        if (!lexer_next(lexer)) return add_op_error(lexer_error(lexer->pos));
-        return add_op_ok(ADD_OP_PLUS);
+        if (!lexer_next(lexer, error)) return false;
+        *result = ADD_OP_PLUS;
+        return true;
     } else if (lexer->token.kind == TOKEN_MINUS) {
-        if (!lexer_next(lexer)) return add_op_error(lexer_error(lexer->pos));
-        return add_op_ok(ADD_OP_MINUS);
+        if (!lexer_next(lexer, error)) return false;
+        *result = ADD_OP_MINUS;
+        return true;
     } else {
-        return add_op_ok(ADD_OP_NONE);
+        *result = ADD_OP_NONE;
+        return true;
     }
 }
 
-static struct calc_sign parse_sign(struct lexer* lexer) {
+static bool parse_sign(
+    enum sign *result, struct calc_error *error,
+    struct calc_lexer* lexer
+) {
     if (lexer->token.kind == TOKEN_MINUS) {
-        if (!lexer_next(lexer)) return sign_error(lexer_error(lexer->pos));
-        return sign_ok(SIGN_MINUS);
+        if (!lexer_next(lexer, error)) return false;
+        *result = SIGN_MINUS;
+        return true;
     } else {
-        return sign_ok(SIGN_NONE);
+        *result = SIGN_NONE;
+        return true;
     }
 }
 
-static struct calc_number parse_add_expr(struct calc_state* state, struct lexer* lexer) {
-    struct calc_sign s = parse_sign(lexer);
-    if (!s.ok) return number_error(s.error);
+static bool parse_add_expr(
+    double *result, struct calc_error *error,
+    struct calc_state* state, struct calc_lexer* lexer
+) {
+    enum sign sign;
+    if (!parse_sign(&sign, error, lexer)) return false;
 
-    struct calc_number x = parse_mult_expr(state, lexer);
-    if (!x.ok) return x;
+    double x;
+    if (!parse_mult_expr(&x, error, state, lexer)) return false;
 
-    if (s.sign == SIGN_MINUS) x.value = -x.value;
+    if (sign == SIGN_MINUS) x = -x;
 
     while (true) {
-        struct calc_add_op op = parse_add_op(lexer);
-        if (!op.ok) return number_error(op.error);
+        enum add_op op;
+        if (!parse_add_op(&op, error, lexer)) return false;
 
-        if (op.add_op == ADD_OP_NONE) break;
+        if (op == ADD_OP_NONE) break;
 
-        struct calc_number y = parse_mult_expr(state, lexer);
-        if (!y.ok) return y;
+        double y;
+        if (!parse_mult_expr(&y, error, state, lexer)) return false;
 
-        x.value = (op.add_op == ADD_OP_PLUS)
-            ? x.value + y.value : x.value - y.value;
+        x = (op == ADD_OP_PLUS) ? x + y : x - y;
     }
 
-    return x;
+    *result = x;
+    return true;
 }
 
-struct calc_number calc(struct calc_state* state, const char* line) {
-    struct lexer lexer;
-    if (!make_lexer(&lexer, line)) return number_error(lexer_error(lexer.pos));
+bool calc(
+    double *result, struct calc_error *error,
+    struct calc_state* state, const char* line
+) {
+    struct calc_lexer lexer;
+    if (!make_lexer(&lexer, error, line)) return false;
 
     bool def = false;
     const char* str; size_t n;
 
     if (lexer.token.kind == TOKEN_IDENT) {
-        struct lexer lexer_copy = lexer;
+        struct calc_lexer lexer_copy = lexer;
 
         str = lexer.token.str;
         n = lexer.token.n;
 
-        if (!lexer_next(&lexer)) return number_error(lexer_error(lexer.pos));
+        if (!lexer_next(&lexer, error)) return false;
+
         if (lexer.token.kind == TOKEN_EQUAL) {
             def = true;
-            if (!lexer_next(&lexer)) return number_error(lexer_error(lexer.pos));
+            if (!lexer_next(&lexer, error)) return false;
         } else {
             lexer = lexer_copy;
         }
     }
 
-    struct calc_number result = parse_add_expr(state, &lexer);
-    if (!result.ok) return result;
+    if (!parse_add_expr(result, error, state, &lexer)) return false;
 
     if (lexer.token.kind != TOKEN_END) {
-        return number_error(error(
+        *error = make_error(
             lexer.token.start_pos,
             "expected operator or end of input"
-        ));
+        );
+        return false;
     }
 
-    da_append(&state->history, result.value);
+    da_append(&state->history, *result);
 
     if (def) {
-        struct def_value def_value = { .kind = DEF_NUM, .number = result.value };
+        struct def_value def_value = { .kind = DEF_NUM, .number = *result };
         defs_set(&state->defs, str, n, def_value);
     }
 
-    return result;
+    return true;
 }
 

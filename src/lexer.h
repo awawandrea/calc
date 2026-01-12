@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 
-enum token_kind {
+enum calc_token_kind {
     TOKEN_NUMBER,
     TOKEN_EQUAL,
     TOKEN_IDENT,
@@ -21,24 +21,32 @@ enum token_kind {
     TOKEN_END,
 };
 
-struct token {
+struct calc_token {
     size_t start_pos;
-    enum token_kind kind;
+    enum calc_token_kind kind;
     union {
         double value;
-        struct { const char* str; size_t n; };
+        struct { const char *str; size_t n; };
         int index;
     };
 };
 
-struct lexer {
-    const char* line;
+struct calc_lexer {
+    const char *line;
     size_t pos;
-    struct token token;
+    struct calc_token token;
 };
 
-bool make_lexer(struct lexer* lexer, const char* line);
+struct calc_error {
+    size_t pos;
+    const char* msg;
+};
 
-bool lexer_next(struct lexer* lexer);
+bool make_lexer(
+    struct calc_lexer *lexer, struct calc_error *error,
+    const char *line
+);
+
+bool lexer_next(struct calc_lexer *lexer, struct calc_error *error);
 
 #endif // #ifndef LEXER_H

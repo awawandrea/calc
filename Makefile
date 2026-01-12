@@ -22,6 +22,7 @@ calc: $(OBJS)
 	gcc -o $@ -Wall -Wextra $(CFLAGS) $^ -lm -lreadline
 
 install: calc
+	mkdir $(DESTDIR)/bin || true
 	cp ./calc $(DESTDIR)/bin/
 
 .PHONY: clean

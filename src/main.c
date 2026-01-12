@@ -97,7 +97,8 @@ int main(int argc, char* argv[]) {
                 goto cleanup;
             } break;
             default: {
-                assert(!"unreachable"); abort();
+                fprintf(stderr, "%s:%d: unreachable\n", __FILE__, __LINE__);
+                abort();
             } break;
         }
     }
@@ -116,17 +117,17 @@ int main(int argc, char* argv[]) {
     calc_state_init(&state);
     for (char* line; line = my_readline(prompt, interactive), line != NULL; line_number++) {
         if (line[0] != '\0') {
-            struct calc_number result = calc(&state, line);
-            if (!result.ok) {
+            double result; struct calc_error error;
+            if (!calc(&result, &error, &state, line)) {
                 report_error(
-                    line_number + 1, result.error.pos + 1, result.error.msg,
+                    line_number + 1, error.pos + 1, error.msg,
                     prompt_len, interactive
                 );
             } else {
                 if (interactive) {
-                    printf("$%zu = %.15g\n", state.history.len - 1, result.value);
+                    printf("$%zu = %.15g\n", state.history.len - 1, result);
                 } else {
-                    printf("%.15g\n", result.value);
+                    printf("%.15g\n", result);
                 }
             }
             add_history(line);
